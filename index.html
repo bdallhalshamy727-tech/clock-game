@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صياد الساعة</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 22px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 12px;
+    }
+    .stat span {
+      display: block;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .stat strong {
+      font-size: 18px;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fish-btn { background: #0284c7; color: #fff; }
+    .sell-btn { background: #16a34a; color: #fff; }
+    .hut-btn  { background: #d97706; color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .log {
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 90px;
+      max-height: 180px;
+      overflow-y: auto;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .badge {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #334155;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>صياد الساعة</h1>
+    <div class="badge" id="locationBadge">الموقع: الشاطئ</div>
+
+    <div class="stats">
+      <div class="stat"><span>الوقت المتبقي</span><strong id="timer">15:00</strong></div>
+      <div class="stat"><span>الطاقة</span><strong id="energy">100</strong></div>
+      <div class="stat"><span>السمك</span><strong id="fish">0</strong></div>
+      <div class="stat"><span>الذهب</span><strong id="gold">0</strong></div>
+    </div>
+
+    <div class="actions">
+      <button class="fish-btn" id="fishBtn">اصطد (-12 ثانية، -15 طاقة)</button>
+      <button class="sell-btn" id="sellBtn">بع السمك بالسوق</button>
+      <button class="hut-btn" id="hutBtn">امشِ للكوخ المتواضع (-25 ثانية، +45 طاقة)</button>
+    </div>
+
+    <div class="log" id="log">بدأ اليوم. الوقت يجري تلقائياً...</div>
+  </div>
+
+  <script>
+    const state = {
+      timeLeft: 15 * 60,
+      energy: 100,
+      fish: 0,
+      gold: 0,
+      inHut: false
+    };
+
+    const timerEl = document.getElementById("timer");
+    const energyEl = document.getElementById("energy");
+    const fishEl = document.getElementById("fish");
+    const goldEl = document.getElementById("gold");
+    const badgeEl = document.getElementById("locationBadge");
+    const logEl = document.getElementById("log");
+    const fishBtn = document.getElementById("fishBtn");
+    const sellBtn = document.getElementById("sellBtn");
+    const hutBtn = document.getElementById("hutBtn");
+
+    function addLog(msg) {
+      const p = document.createElement("div");
+      p.textContent = "• " + msg;
+      logEl.prepend(p);
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function render() {
+      timerEl.textContent = formatTime(state.timeLeft);
+      energyEl.textContent = state.energy;
+      fishEl.textContent = state.fish;
+      goldEl.textContent = state.gold;
+      badgeEl.textContent = state.inHut ? "الموقع: الكوخ المتواضع" : "الموقع: الشاطئ";
+
+      const expired = state.timeLeft <= 0;
+      fishBtn.disabled = expired || state.energy < 15;
+      sellBtn.disabled = expired || state.fish <= 0;
+      hutBtn.disabled = expired || state.inHut;
+    }
+
+    fishBtn.addEventListener("click", () => {
+      if (state.timeLeft <= 0 || state.energy < 15) return;
+      state.inHut = false;
+      state.timeLeft = Math.max(0, state.timeLeft - 12);
+      state.energy = Math.max(0, state.energy - 15);
+      const caught = Math.random() < 0.75 ? (Math.random() < 0.25 ? 2 : 1) : 0;
+      state.fish += caught;
+      addLog(caught > 0 ? `اصطدت ${caught} سمكة.` : "لم يعلق شيء بالصنارة.");
+      render();
+    });
+
+    sellBtn.addEventListener("click", () => {
+      if (state.timeLeft <= 0 || state.fish <= 0) return;
+      const earned = state.fish * 10;
+      state.gold += earned;
+      addLog(`بعت ${state.fish} سمكة مقابل ${earned} ذهب.`);
+      state.fish = 0;
+      render();
+    });
+
+    hutBtn.addEventListener("click", () => {
+      if (state.timeLeft <= 0 || state.inHut) return;
+      state.inHut = true;
+      state.timeLeft = Math.max(0, state.timeLeft - 25);
+      state.energy = Math.min(100, state.energy + 45);
+      addLog("مشيت إلى الكوخ المتواضع واستعدت بعض الطاقة.");
+      render();
+    });
+
+    const interval = setInterval(() => {
+      if (state.timeLeft > 0) {
+        state.timeLeft -= 1;
+        if (state.timeLeft === 0) {
+          addLog("انتهى وقت اليوم.");
+          clearInterval(interval);
+        }
+        render();
+      }
+    }, 1000);
+
+    render();
+  </script>
+</body>
+</html>
